@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>استوديو الشرح بالعربي</title>
+  <meta name="description" content="اكتب موضوعاً واحصل على سيناريو مشاهد وخطة فيديو شرح مع تعليق صوتي عربي.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%224%22 fill=%22%237c5cff%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">▶</span> استوديو الشرح بالعربي</div>
+    <span class="tag">نسخة تجريبية v1</span>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h1>اكتب الموضوع</h1>
+      <form id="topicForm" autocomplete="off">
+        <label for="topic">موضوع الفيديو</label>
+        <div class="row">
+          <input id="topic" name="topic" type="text" maxlength="120" placeholder="مثلاً: ما هو التخطيط المالي للأسرة؟">
+          <button class="primary" type="submit" id="buildBtn">أنشئ السيناريو</button>
+        </div>
+        <p class="hint" id="formHint"></p>
+      </form>
+
+      <details class="settings" id="llmSettings">
+        <summary>مفتاح الذكاء الاصطناعي (اختياري)</summary>
+        <!-- LLM_KEY_FIELD: ضع هنا مفتاح مزود متوافق مع شكل chat/completions. مش مطلوب، والقالب يشتغل من غيره. -->
+        <div class="grid">
+          <label>عنوان الخدمة (Endpoint)
+            <input id="llmEndpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions">
+          </label>
+          <label>اسم النموذج (Model)
+            <input id="llmModel" type="text" placeholder="اسم النموذج عند مزودك">
+          </label>
+          <label>مفتاح الـ API
+            <input id="llmKey" type="password" placeholder="الصق المفتاح هنا" autocomplete="off">
+          </label>
+        </div>
+        <p class="hint">المفتاح يبقى في هذه الصفحة بس، ومايتحفظش في المتصفح ومايتبعتش لأي مكان غير الخدمة اللي تحددها. لو فشلت الخدمة هيتعمل سيناريو بالقالب.</p>
+      </details>
+    </section>
+
+    <section class="card" id="scriptCard" hidden>
+      <div class="head">
+        <h2>السيناريو</h2>
+        <span class="badge" id="sourceBadge"></span>
+      </div>
+      <p class="warn" id="warnBox" hidden></p>
+      <p class="meta" id="metaLine"></p>
+      <ol class="scenes" id="sceneList"></ol>
+      <div class="exports">
+        <button type="button" id="exportJson">تنزيل JSON</button>
+        <button type="button" id="exportText">تنزيل نص</button>
+      </div>
+    </section>
+
+    <section class="card" id="previewCard" hidden>
+      <h2>معاينة الفيديو</h2>
+      <div class="stage" id="stage" aria-live="polite">
+        <div class="slide" id="slide">
+          <div class="accent" aria-hidden="true"></div>
+          <h3 id="slideTitle"></h3>
+          <p class="narr" id="slideNarr"></p>
+          <p class="visual" id="slideVisual"></p>
+        </div>
+      </div>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+      <div class="controls">
+        <button type="button" id="prevBtn">السابق</button>
+        <button type="button" class="primary" id="playBtn">تشغيل</button>
+        <button type="button" id="nextBtn">التالي</button>
+      </div>
+      <div class="voice-row">
+        <label>صوت التعليق
+          <select id="voiceSelect"></select>
+        </label>
+        <p class="hint" id="voiceHint"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">يشتغل في متصفحك. الصوت العربي بيجي من صوت المتصفح نفسه.</footer>
+
+  <script src="lib.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
