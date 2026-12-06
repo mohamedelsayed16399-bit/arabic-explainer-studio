@@ -2,11 +2,11 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans Arabic",Tahoma,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.6}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;background:var(--p3);border:1px solid #3a4056;border-radius:8px;padding:8px 14px;min-height:38px}
+button{cursor:pointer;background:var(--p3);border:1px solid #3a4056;border-radius:8px;padding:8px 14px;min-height:44px}
 button:hover:not(:disabled){background:#343a50}
 button:disabled{opacity:.5;cursor:not-allowed}
 button.primary{background:linear-gradient(135deg,var(--ac),#5b8cff);border:0;font-weight:700;color:#fff}
-input,select{background:var(--p2);border:1px solid #3a4056;border-radius:8px;padding:8px 10px;min-height:38px;width:100%}
+input,select{background:var(--p2);border:1px solid #3a4056;border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
 h1{font-size:20px;margin:0 0 12px}
 h2{font-size:18px;margin:0 0 10px}
