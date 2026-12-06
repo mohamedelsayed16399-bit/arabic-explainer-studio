@@ -8,6 +8,7 @@
   const els = {
     form: $('topicForm'),
     topic: $('topic'),
+    templateKind: $('templateKind'),
     buildBtn: $('buildBtn'),
     hint: $('formHint'),
     endpoint: $('llmEndpoint'),
@@ -300,7 +301,7 @@
     const oldLabel = els.buildBtn.textContent;
     els.buildBtn.textContent = 'جاري التجهيز...';
     try {
-      const script = await L.buildScript(topic, { llm });
+      const script = await L.buildScript(topic, { llm, template: els.templateKind ? els.templateKind.value : 'lesson' });
       renderScript(script);
       els.scriptCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {

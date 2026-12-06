@@ -35,9 +35,93 @@
     return Math.max(4, Math.round(countWords(narration) / WORDS_PER_SECOND + 2));
   }
 
+  /** قوالب جاهزة: درس (الافتراضي) / منتج / قصة. */
+  const TEMPLATE_KINDS = [
+    { id: 'lesson', name: 'درس تعليمي' },
+    { id: 'product', name: 'عرض منتج' },
+    { id: 'story', name: 'قصة قصيرة' }
+  ];
+
+  function templateKind(kind) {
+    return TEMPLATE_KINDS.some((k) => k.id === kind) ? kind : 'lesson';
+  }
+
+  function productScenes(T) {
+    return [
+      {
+        title: T,
+        narration: `هل تعرف ${T}؟ في هذا الفيديو القصير نعرض لك أهم ما يميزه.`,
+        visual: 'صورة المنتج مع اسمه بخط كبير'
+      },
+      {
+        title: 'المشكلة',
+        narration: `كثيرون يواجهون مشكلة يومية، و${T} جاء ليحلها بطريقة بسيطة.`,
+        visual: 'مشهد يوضح المشكلة قبل الحل'
+      },
+      {
+        title: 'كيف يعمل؟',
+        narration: `استخدام ${T} سهل: خطوات قليلة واضحة، وبدون تعقيد.`,
+        visual: 'خطوات الاستخدام مرقمة'
+      },
+      {
+        title: 'أهم المزايا',
+        narration: `من أبرز مزايا ${T}: الجودة، والسرعة، وسعر مناسب مقارنة بما يقدمه.`,
+        visual: 'ثلاث مزايا بأيقونات'
+      },
+      {
+        title: 'لمن يناسب؟',
+        narration: `يناسب ${T} كل من يريد نتيجة عملية من أول مرة، دون إضاعة وقت.`,
+        visual: 'أشخاص يستخدمون المنتج بسعادة'
+      },
+      {
+        title: 'الخلاصة',
+        narration: `جرّب ${T} اليوم، وشاركنا رأيك. شكراً لمشاهدتكم!`,
+        visual: 'دعوة للتجربة مع الشعار'
+      }
+    ];
+  }
+
+  function storyScenes(T) {
+    return [
+      {
+        title: T,
+        narration: `كان يا ما كان… تبدأ حكايتنا اليوم مع ${T}.`,
+        visual: 'عنوان القصة مع رسم افتتاحي'
+      },
+      {
+        title: 'البطل',
+        narration: `بطل قصتنا يعيش يوماً عادياً، حتى يحدث شيء يغيّر كل شيء.`,
+        visual: 'تعريف بالبطل ومكانه'
+      },
+      {
+        title: 'المشكلة',
+        narration: `فجأة تظهر مشكلة كبيرة، ويجد البطل نفسه أمام اختيار صعب.`,
+        visual: 'لحظة التوتر والمفاجأة'
+      },
+      {
+        title: 'المحاولة',
+        narration: `يحاول البطل مرة بعد مرة، ويتعلم من كل محاولة درساً جديداً.`,
+        visual: 'محاولات متتالية بأسلوب سريع'
+      },
+      {
+        title: 'الحل',
+        narration: `في النهاية يكتشف البطل الحل، ليس بالقوة، بل بالذكاء والصبر.`,
+        visual: 'لحظة الحل والانفراجة'
+      },
+      {
+        title: 'النهاية',
+        narration: `وهكذا تنتهي حكاية ${T}… والعبرة: لا تستسلم أبداً. شكراً لمشاهدتكم!`,
+        visual: 'مشهد الختام مع العبرة'
+      }
+    ];
+  }
+
   /** سيناريو جاهز من غير مفتاح API: قوالب ثابتة بموضوع المستخدم. */
-  function templateScenes(rawTopic) {
+  function templateScenes(rawTopic, kind) {
     const T = cleanTopic(rawTopic);
+    const k = templateKind(kind);
+    if (k === 'product') return productScenes(T).map(normalizeScene);
+    if (k === 'story') return storyScenes(T).map(normalizeScene);
     const raw = [
       {
         title: T,
@@ -187,23 +271,25 @@
   async function buildScript(rawTopic, options) {
     const topic = cleanTopic(rawTopic);
     const opts = options || {};
+    const kind = templateKind(opts.template);
     const useLLM = opts.llm && opts.llm.apiKey;
     if (useLLM) {
       try {
         const scenes = await callLLM(opts.llm, topic, opts.fetch);
-        return makeScript(topic, 'llm', scenes, null);
+        return makeScript(topic, 'llm', scenes, null, kind);
       } catch (err) {
-        return makeScript(topic, 'template', templateScenes(topic), err.message);
+        return makeScript(topic, 'template', templateScenes(topic, kind), err.message, kind);
       }
     }
-    return makeScript(topic, 'template', templateScenes(topic), null);
+    return makeScript(topic, 'template', templateScenes(topic, kind), null, kind);
   }
 
-  function makeScript(topic, source, scenes, warning) {
+  function makeScript(topic, source, scenes, warning, template) {
     const total = scenes.reduce((sum, s) => sum + s.seconds, 0);
     return {
       topic,
       source,
+      template: templateKind(template),
       warning: warning || null,
       totalSeconds: total,
       createdAt: new Date().toISOString(),
@@ -216,6 +302,7 @@
       {
         topic: script.topic,
         source: script.source,
+        template: script.template || 'lesson',
         createdAt: script.createdAt,
         totalSeconds: script.totalSeconds,
         scenes: script.scenes.map((s) => ({
@@ -247,6 +334,8 @@
 
   return {
     MAX_TOPIC_LENGTH,
+    TEMPLATE_KINDS,
+    templateKind,
     cleanTopic,
     countWords,
     estimateSeconds,
