@@ -138,6 +138,14 @@
     if (!config || !config.endpoint || !config.apiKey) {
       throw new Error('ناقص عنوان الخدمة أو المفتاح.');
     }
+    // حماية: المفتاح يتبعت لعنوان الخدمة بس، فلازم يكون HTTPS
+    // (بنسمح بـ http على localhost للتطوير المحلي بس).
+    let ep;
+    try { ep = new URL(config.endpoint); } catch (e) { throw new Error('عنوان الخدمة مش صحيح.'); }
+    const localDev = ep.hostname === 'localhost' || ep.hostname === '127.0.0.1';
+    if (ep.protocol !== 'https:' && !(ep.protocol === 'http:' && localDev)) {
+      throw new Error('عنوان الخدمة لازم يكون HTTPS عشان المفتاح ما يتبعتش مكشوف.');
+    }
     const prompt = buildPrompt(rawTopic);
     let res;
     try {
