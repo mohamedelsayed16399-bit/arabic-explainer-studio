@@ -1,4 +1,4 @@
-const CACHE = 'arabic-explainer-studio-v4';
+const CACHE = 'arabic-explainer-studio-v4-afd6f54e';
 const PREFIX = 'arabic-explainer-studio-';
 const LEGACY = ['v3-arabic-explainer-studio'];
 function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }

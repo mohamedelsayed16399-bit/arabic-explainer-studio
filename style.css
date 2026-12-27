@@ -56,3 +56,10 @@ label{display:block;color:var(--mu);font-size:13px;margin:6px 0}
   .slide.in,.slide.in .accent{animation:none;opacity:1}
   .bar{transition:none}
 }
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;cursor:pointer}
+#facts{width:100%;box-sizing:border-box;margin-top:6px}
+.scene-title{width:100%;box-sizing:border-box;font-weight:700;margin-bottom:6px}
+.scene-narr{width:100%;box-sizing:border-box;resize:vertical}
+#clearBtn{min-height:44px;margin-top:8px}

@@ -11,6 +11,10 @@
     templateKind: $('templateKind'),
     buildBtn: $('buildBtn'),
     hint: $('formHint'),
+    facts: $('facts'),
+    chips: $('topicChips'),
+    saveHint: $('saveHint'),
+    clearBtn: $('clearBtn'),
     endpoint: $('llmEndpoint'),
     model: $('llmModel'),
     key: $('llmKey'),
@@ -93,12 +97,12 @@
     state.script = script;
     els.scriptCard.hidden = false;
 
-    const isLLM = script.source === 'llm';
-    els.sourceBadge.textContent = isLLM ? 'بالذكاء الاصطناعي' : 'بالقالب';
-    els.sourceBadge.className = 'badge' + (isLLM ? ' llm' : '');
+    const badges = { llm: 'بالذكاء الاصطناعي', knowledge: 'محتوى جاهز حقيقي', facts: 'من معلوماتك', outline: 'هيكل — حرّره بمعلوماتك', template: 'بالقالب' };
+    els.sourceBadge.textContent = badges[script.source] || 'بالقالب';
+    els.sourceBadge.className = 'badge' + (script.source === 'llm' ? ' llm' : '');
 
     if (script.warning) {
-      els.warnBox.textContent = `الذكاء الاصطناعي ما اشتغلش. ${script.warning} اتعمل السيناريو بالقالب.`;
+      els.warnBox.textContent = `الذكاء الاصطناعي ما اشتغلش. ${script.warning}`;
       els.warnBox.hidden = false;
     } else {
       els.warnBox.hidden = true;
@@ -109,20 +113,35 @@
       `عدد المشاهد: ${script.scenes.length} · المدة التقريبية: ${script.totalSeconds} ثانية`;
 
     els.sceneList.textContent = '';
-    script.scenes.forEach((s) => {
+    script.scenes.forEach((s, i) => {
       const li = document.createElement('li');
-      const t = document.createElement('div');
-      t.className = 'st';
-      t.textContent = s.title;
-      const n = document.createElement('p');
-      n.className = 'sn';
-      n.textContent = s.narration;
+      const t = document.createElement('input');
+      t.className = 'st scene-title';
+      t.value = s.title;
+      t.setAttribute('aria-label', 'عنوان المشهد ' + (i + 1));
+      const n = document.createElement('textarea');
+      n.className = 'sn scene-narr';
+      n.rows = 3;
+      n.value = s.narration;
+      n.setAttribute('aria-label', 'نص التعليق للمشهد ' + (i + 1));
       const v = document.createElement('p');
       v.className = 'sv';
       v.textContent = `على الشاشة: ${s.visual || '—'}`;
       const sec = document.createElement('div');
       sec.className = 'sec';
       sec.textContent = `${s.seconds} ثانية تقريباً`;
+      const onEdit = () => {
+        s.title = t.value.trim() || s.title;
+        s.narration = n.value;
+        s.seconds = L.estimateSeconds(n.value);
+        sec.textContent = `${s.seconds} ثانية تقريباً`;
+        script.totalSeconds = script.scenes.reduce((a, x) => a + x.seconds, 0);
+        els.metaLine.textContent = `عدد المشاهد: ${script.scenes.length} · المدة التقريبية: ${script.totalSeconds} ثانية`;
+        if (state.idx === i) showSlide();
+        saveDraft();
+      };
+      t.addEventListener('input', onEdit);
+      n.addEventListener('input', onEdit);
       li.append(t, n, v, sec);
       els.sceneList.appendChild(li);
     });
@@ -301,8 +320,10 @@
     const oldLabel = els.buildBtn.textContent;
     els.buildBtn.textContent = 'جاري التجهيز...';
     try {
-      const script = await L.buildScript(topic, { llm, template: els.templateKind ? els.templateKind.value : 'lesson' });
+      const script = await L.buildScript(topic, { llm, facts: els.facts ? els.facts.value : '', template: els.templateKind ? els.templateKind.value : 'lesson' });
+      if (script.source === 'outline') els.hint.textContent = 'موضوعك مش في المكتبة الجاهزة ولسه ما كتبتش معلومات، فعملنا هيكل أسئلة تحرّره في المشاهد تحت — أو اكتب معلوماتك فوق وأنشئ من جديد.';
       renderScript(script);
+      saveDraft();
       els.scriptCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
       els.hint.textContent = 'حصلت مشكلة وما اتعملش السيناريو. جرّب مرة تانية.';
@@ -311,4 +332,58 @@
       els.buildBtn.textContent = oldLabel;
     }
   });
+
+  /* ---------- حفظ المسودة على الجهاز (من غير مفتاح API) ---------- */
+  const SAVE_KEY = 'explainer-studio-draft-v1';
+  function saveDraft() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        topic: els.topic.value, facts: els.facts ? els.facts.value : '',
+        template: els.templateKind ? els.templateKind.value : 'lesson',
+        endpoint: els.endpoint.value, model: els.model.value,
+        script: state.script
+      }));
+      if (els.saveHint) els.saveHint.textContent = 'المسودة محفوظة على جهازك وبتتكمل بعد إعادة التحميل.';
+    } catch (e) { /* التخزين ممتلئ/محجوب: الشغل يكمل من غير حفظ */ }
+  }
+  function restoreDraft() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
+    if (!d) return;
+    if (d.topic) els.topic.value = d.topic;
+    if (d.facts && els.facts) els.facts.value = d.facts;
+    if (d.template && els.templateKind) els.templateKind.value = d.template;
+    if (d.endpoint) els.endpoint.value = d.endpoint;
+    if (d.model) els.model.value = d.model;
+    if (d.script && Array.isArray(d.script.scenes) && d.script.scenes.length) {
+      renderScript(d.script);
+      if (els.saveHint) els.saveHint.textContent = 'رجعنا مسودتك المحفوظة على جهازك.';
+    }
+  }
+  ['input', 'change'].forEach((ev) => {
+    els.topic.addEventListener(ev, saveDraft);
+    if (els.facts) els.facts.addEventListener(ev, saveDraft);
+    if (els.templateKind) els.templateKind.addEventListener(ev, saveDraft);
+  });
+  if (els.clearBtn) els.clearBtn.addEventListener('click', () => {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    els.topic.value = ''; if (els.facts) els.facts.value = '';
+    state.script = null;
+    els.scriptCard.hidden = true; els.previewCard.hidden = true;
+    if (els.saveHint) els.saveHint.textContent = 'اتمسحت المسودة المحفوظة.';
+    els.topic.focus();
+  });
+  if (els.chips && L.KNOWLEDGE_TITLES) {
+    L.KNOWLEDGE_TITLES.forEach((title) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = title;
+      b.addEventListener('click', () => {
+        els.topic.value = title;
+        if (els.templateKind) els.templateKind.value = 'lesson';
+        els.form.requestSubmit();
+      });
+      els.chips.appendChild(b);
+    });
+  }
+  restoreDraft();
 })();
